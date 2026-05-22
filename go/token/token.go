@@ -12,8 +12,9 @@ const (
 	EOF     = "EOF"
 
 	// identifiers and literals
-	IDENT = "IDENT" // add, foobar, x, y, ...
-	INT   = "INT"   // whole numbers
+	IDENT  = "IDENT" // add, foobar, x, y, ...
+	INT    = "INT"   // whole numbers
+	STRING = "STRING"
 
 	// operators
 	ASSIGN   = "="

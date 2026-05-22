@@ -78,6 +78,9 @@ func (l *Lexer) NextToken() token.Token {
 		tok = newToken(token.LT, l.ch)
 	case '>':
 		tok = newToken(token.GT, l.ch)
+	case '"':
+		tok.Literal = l.readStringLiteral()
+		tok.Type = token.STRING
 	case 0:
 		tok.Literal = ""
 		tok.Type = token.EOF
@@ -98,6 +101,23 @@ func (l *Lexer) NextToken() token.Token {
 	l.readChar()
 
 	return tok
+}
+
+func (l *Lexer) readStringLiteral() string {
+	// discard the first character, which is the opening quote
+	l.readChar()
+
+	position := l.position
+
+	// TODO: handle escape character
+	// TODO: panic on unclosed quote if end of line reached
+	for l.ch != '"' {
+		l.readChar()
+	}
+
+	// we implicitly discard the closing quote
+
+	return l.input[position:l.position]
 }
 
 func (l *Lexer) readIdentifier() string {
