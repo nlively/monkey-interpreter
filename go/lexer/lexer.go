@@ -1,6 +1,8 @@
 package lexer
 
 import (
+	"fmt"
+
 	"github.com/nlively/monkey-interpreter/token"
 )
 
@@ -17,17 +19,6 @@ func New(input string) *Lexer {
 	l.readChar()
 
 	return l
-}
-
-func (l *Lexer) readChar() {
-	if l.readPosition >= len(l.input) {
-		l.ch = 0
-	} else {
-		l.ch = l.input[l.readPosition]
-	}
-
-	l.position = l.readPosition
-	l.readPosition += 1
 }
 
 func (l *Lexer) NextToken() token.Token {
@@ -79,8 +70,14 @@ func (l *Lexer) NextToken() token.Token {
 	case '>':
 		tok = newToken(token.GT, l.ch)
 	case '"':
-		tok.Literal = l.readStringLiteral()
-		tok.Type = token.STRING
+		literal, err := l.readStringLiteral()
+		if err != nil {
+			tok.Literal = literal
+			tok.Type = token.ILLEGAL
+		} else {
+			tok.Literal = literal
+			tok.Type = token.STRING
+		}
 	case 0:
 		tok.Literal = ""
 		tok.Type = token.EOF
@@ -103,21 +100,40 @@ func (l *Lexer) NextToken() token.Token {
 	return tok
 }
 
-func (l *Lexer) readStringLiteral() string {
+func (l *Lexer) readStringLiteral() (string, error) {
+	fmt.Println("readStringLiteral()")
 	// discard the first character, which is the opening quote
+
+	// position := l.position
+
+	var output []byte = make([]byte, 0)
+
 	l.readChar()
+	output = append(output, l.ch)
 
-	position := l.position
-
-	// TODO: handle escape character
-	// TODO: panic on unclosed quote if end of line reached
-	for l.ch != '"' {
+	for {
 		l.readChar()
+		done := false
+
+		switch l.ch {
+		case '\\': // escape character
+			// discard escape char and keep what's next
+			l.readChar()
+		case '"': // end of quoted literal
+			done = true
+		case '\n', 0:
+			// if we hit end of input or end of line without an end quote, return an error
+			return string(output), fmt.Errorf("unterminated string literal")
+		}
+
+		if done {
+			break
+		}
+		output = append(output, l.ch)
 	}
 
-	// we implicitly discard the closing quote
-
-	return l.input[position:l.position]
+	// combine byte slice elements and return as a string
+	return string(output), nil
 }
 
 func (l *Lexer) readIdentifier() string {
@@ -146,6 +162,17 @@ func (l *Lexer) skipWhitespace() {
 	for l.ch == ' ' || l.ch == '\t' || l.ch == '\n' || l.ch == '\r' {
 		l.readChar()
 	}
+}
+
+func (l *Lexer) readChar() {
+	if l.readPosition >= len(l.input) {
+		l.ch = 0
+	} else {
+		l.ch = l.input[l.readPosition]
+	}
+
+	l.position = l.readPosition
+	l.readPosition += 1
 }
 
 func (l *Lexer) peekChar() byte {

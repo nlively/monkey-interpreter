@@ -1,10 +1,40 @@
 package lexer
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/nlively/monkey-interpreter/token"
 )
+
+func TestUnterminatedStringLiteral(t *testing.T) {
+	tests := []struct {
+		name      string
+		input     string
+		wantError bool
+	}{
+		{"unterminated string", `"noah \"the tester\" lively`, true},
+		{"properly terminated string", `"noah \"the tester\" lively"`, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fmt.Printf("running test %s\n", tt.name)
+			l := New(tt.input)
+			_, err := l.readStringLiteral()
+
+			if tt.wantError && err == nil {
+				t.Fatal("expected error, got nil")
+			}
+
+			if !tt.wantError && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+		})
+
+	}
+
+}
 
 func TestNextToken(t *testing.T) {
 	input := `let five = 5;
@@ -30,6 +60,7 @@ if (5 < 10) {
 10 == 10;
 
 10 != 9;
+let name = "noah \"the tester\" lively";
 	`
 
 	tests := []struct {
@@ -109,6 +140,11 @@ if (5 < 10) {
 		{token.INT, "10"},
 		{token.NOT_EQ, "!="},
 		{token.INT, "9"},
+		{token.SEMILCOLON, ";"},
+		{token.LET, "let"},
+		{token.IDENT, "name"},
+		{token.ASSIGN, "="},
+		{token.STRING, "noah \"the tester\" lively"},
 		{token.SEMILCOLON, ";"},
 		{token.EOF, ""},
 	}
